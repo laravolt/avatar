@@ -120,6 +120,10 @@ return [
         // Storage driver (local, s3, etc.)
         'disk' => env('AVATAR_STORAGE_DISK', 'local'),
 
+        // Directory for generated avatars. Cleanup only removes files this package generated,
+        // but a directory of its own keeps them apart from your uploads.
+        'directory' => env('AVATAR_STORAGE_DIRECTORY', 'avatars'),
+
         // CDN URL for serving images
         'cdn_url' => env('AVATAR_CDN_URL', null),
 

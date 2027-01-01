@@ -265,6 +265,11 @@ class HDAvatarResponse extends Avatar
         $files = Storage::allFiles($this->exportPath);
 
         foreach ($files as $file) {
+            // The directory may be shared with the application: only touch generated file names.
+            if (preg_match('/^[0-9a-f]{8}(_.+)?_\d{9,}\.[a-z0-9]+$|_[0-9a-f]{8}_\d{4}-\d{2}-\d{2}\.(png|jpe?g|webp)$/iD', basename($file)) !== 1) {
+                continue;
+            }
+
             $lastModified = Storage::lastModified($file);
 
             if ($lastModified < $cutoffTime) {
