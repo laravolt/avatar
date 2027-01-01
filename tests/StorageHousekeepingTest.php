@@ -22,9 +22,10 @@ class StorageHousekeepingTest extends TestCase
         mkdir($this->root.'/avatars/7', 0777, true);
 
         // illuminate/filesystem is not a dependency, so this writes to a real temporary directory.
-        Storage::swap(new class($this->root)
-        {
-            public function __construct(private string $root) {}
+        Storage::swap(new class($this->root) {
+            public function __construct(private string $root)
+            {
+            }
 
             public function disk($name = null): static
             {
