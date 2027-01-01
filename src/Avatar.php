@@ -389,7 +389,7 @@ class Avatar
     protected function createShape(): void
     {
         $method = 'create'.ucfirst($this->shape).'Shape';
-        if (method_exists($this, $method)) {
+        if ($this->shape !== '' && method_exists($this, $method)) {
             $this->$method();
         } else {
             throw new \InvalidArgumentException("Shape [$this->shape] currently not supported.");
