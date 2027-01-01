@@ -94,6 +94,23 @@ class InitialsGeneratorTest extends TestCase
     }
 
     #[Test]
+    public function it_can_convert_non_ascii_to_uppercase()
+    {
+        $this->assertEquals('ÉD', (string) $this->generator->make('élodie durand', 2, true));
+        $this->assertEquals('ИП', (string) $this->generator->make('иван петров', 2, true));
+    }
+
+    #[Test]
+    public function it_ignores_extra_whitespace()
+    {
+        $this->assertEquals('BH', (string) $this->generator->make('Bayu  Hendra'));
+        $this->assertEquals('BH', (string) $this->generator->make(" Bayu\tHendra "));
+        $this->assertEquals('Ba', (string) $this->generator->make('Bayu '));
+        $this->assertEquals('ab', (string) $this->generator->make(' adi.budi@laravolt.com '));
+        $this->assertEquals('', (string) $this->generator->make(' '));
+    }
+
+    #[Test]
     public function it_can_generate_rtl_text()
     {
         $this->assertEquals('as', (string) $this->generator->make('sabil', 2, false, false, true));

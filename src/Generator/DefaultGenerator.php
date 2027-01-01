@@ -23,7 +23,7 @@ class DefaultGenerator implements GeneratorInterface
         }
 
         if ($uppercase) {
-            $initial = strtoupper($initial);
+            $initial = Str::upper($initial);
         }
 
         if ($rtl) {
@@ -46,6 +46,9 @@ class DefaultGenerator implements GeneratorInterface
                 'Passed object must have a __toString method'
             );
         }
+
+        // extra whitespace would count as an empty word
+        $name = Str::squish((string) $name);
 
         if (filter_var($name, FILTER_VALIDATE_EMAIL)) {
             // turn bayu.hendra@gmail.com into "Bayu Hendra"
