@@ -144,7 +144,39 @@ trait StorageOptimization
         $sanitizedName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $name);
         $timestamp = date('Y-m-d');
 
+        // File names end up in public URLs, so an email address is never written into them.
+        // The hash then has to tell names apart, as it does for names that are cut short.
+        if (str_contains($name, '@')) {
+            $sanitizedName = 'avatar';
+            $hash = $this->generateNameHash($name);
+        } elseif (strlen($sanitizedName) > 100) {
+            $sanitizedName = substr($sanitizedName, 0, 100);
+            $hash = $this->generateNameHash($name);
+        }
+
         return "{$sanitizedName}_{$hash}_{$timestamp}.{$format}";
+    }
+
+    /**
+     * Hash of the avatar and its full name, keyed so that a name cannot be confirmed from a URL.
+     */
+    protected function generateNameHash(string $name): string
+    {
+        $key = function_exists('config') ? (string) config('app.key') : '';
+
+        return substr(hash_hmac('sha256', $this->generateContentHash().'|'.$name, $key), 0, 8);
+    }
+
+    /**
+     * Files in the storage directory that this package wrote. The directory may be shared with
+     * the application (uploads, for example), so nothing else is ever counted or deleted.
+     */
+    protected function ownedFiles(): array
+    {
+        return array_values(array_filter(
+            Storage::disk($this->storageDisk)->allFiles($this->storageDirectory),
+            fn (string $file): bool => preg_match('/_[0-9a-f]{8}_\d{4}-\d{2}-\d{2}\.(png|jpe?g|webp)$/iD', basename($file)) === 1,
+        ));
     }
 
     /**
@@ -215,7 +247,7 @@ trait StorageOptimization
         $cleaned = [];
         $cutoffTime = Carbon::now()->subDays($this->maxFileAge)->timestamp;
 
-        $files = Storage::disk($this->storageDisk)->allFiles($this->storageDirectory);
+        $files = $this->ownedFiles();
 
         foreach ($files as $file) {
             $lastModified = Storage::disk($this->storageDisk)->lastModified($file);
@@ -268,7 +300,7 @@ trait StorageOptimization
         $cleaned = [];
         $hashes = [];
 
-        $files = Storage::disk($this->storageDisk)->allFiles($this->storageDirectory);
+        $files = $this->ownedFiles();
 
         foreach ($files as $file) {
             $content = Storage::disk($this->storageDisk)->get($file);
@@ -302,7 +334,7 @@ trait StorageOptimization
     protected function getTotalStorageSize(): int
     {
         $totalSize = 0;
-        $files = Storage::disk($this->storageDisk)->allFiles($this->storageDirectory);
+        $files = $this->ownedFiles();
 
         foreach ($files as $file) {
             $totalSize += Storage::disk($this->storageDisk)->size($file);
@@ -317,7 +349,7 @@ trait StorageOptimization
     protected function getFilesSortedBySize(): array
     {
         $files = [];
-        $allFiles = Storage::disk($this->storageDisk)->allFiles($this->storageDirectory);
+        $allFiles = $this->ownedFiles();
 
         foreach ($allFiles as $file) {
             $files[] = [
@@ -375,7 +407,7 @@ trait StorageOptimization
             'last_updated' => Carbon::now()->toISOString(),
         ];
 
-        $files = Storage::disk($this->storageDisk)->allFiles($this->storageDirectory);
+        $files = $this->ownedFiles();
 
         foreach ($files as $file) {
             $size = Storage::disk($this->storageDisk)->size($file);
