@@ -246,9 +246,9 @@ class Avatar
         $this->buildInitial();
 
         $x = $y = $this->borderSize / 2;
-        $width = $height = $this->width - $this->borderSize;
-        $radius = ($this->width - $this->borderSize) / 2;
-        $center = $this->width / 2;
+        $width = $this->width - $this->borderSize;
+        $height = $this->height - $this->borderSize;
+        $radius = min($width, $height) / 2;
 
         $svg = '<svg xmlns="http://www.w3.org/2000/svg"';
         if (! $this->responsive) {
@@ -265,8 +265,8 @@ class Avatar
                 .'" rx="'.$this->borderRadius
                 .'" fill="'.$this->escapeSvg($this->background).'" />';
         } elseif ($this->shape === 'circle') {
-            $svg .= '<circle cx="'.$center
-                .'" cy="'.$center
+            $svg .= '<circle cx="'.($this->width / 2)
+                .'" cy="'.($this->height / 2)
                 .'" r="'.$radius
                 .'" stroke="'.$this->escapeSvg($this->getBorderColor())
                 .'" stroke-width="'.$this->borderSize
