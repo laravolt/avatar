@@ -71,10 +71,15 @@ class HDAvatarResponse extends Avatar
      */
     public function export(string $format = 'png', int $quality = 95): string
     {
-        $this->buildAvatar();
+        return $this->exportTo($this->exportPath.'/'.$this->generateFilename($format), $format, $quality);
+    }
 
-        $filename = $this->generateFilename($format);
-        $filepath = $this->exportPath.'/'.$filename;
+    /**
+     * Render the avatar and save it at the given storage path
+     */
+    protected function exportTo(string $filepath, string $format, int $quality = 95): string
+    {
+        $this->buildAvatar();
 
         // Ensure directory exists
         Storage::makeDirectory($this->exportPath);
@@ -199,22 +204,19 @@ class HDAvatarResponse extends Avatar
      */
     public function getCachedUrl(string $format = 'png', string $size = 'medium'): string
     {
-        $filename = $this->generateFilename($format, $size);
-        $filepath = $this->exportPath.'/'.$filename;
-
-        // Check if file exists in storage
-        if (Storage::exists($filepath)) {
-            return Storage::url($filepath);
-        }
-
-        // Generate and cache the file
+        // Apply the size first so the content hash describes the file we look up.
         if (isset($this->responsiveSizes[$size])) {
             $dimensions = $this->responsiveSizes[$size];
             $this->setDimension($dimensions['width'], $dimensions['height']);
             $this->setFontSize($dimensions['fontSize']);
         }
 
-        $this->export($format);
+        // Stable name (no timestamp) so a later call finds the same file.
+        $filepath = $this->exportPath.'/avatar-'.$this->fullContentHash()."_{$size}.{$format}";
+
+        if (! Storage::exists($filepath)) {
+            $this->exportTo($filepath, $format);
+        }
 
         return Storage::url($filepath);
     }
@@ -238,6 +240,11 @@ class HDAvatarResponse extends Avatar
      */
     protected function generateContentHash(): string
     {
+        return substr($this->fullContentHash(), 0, 8);
+    }
+
+    private function fullContentHash(): string
+    {
         $content = [
             'name' => $this->name,
             'width' => $this->width,
@@ -249,9 +256,13 @@ class HDAvatarResponse extends Avatar
             'borderSize' => $this->borderSize,
             'borderColor' => $this->borderColor,
             'font' => $this->font,
+            'chars' => $this->chars,
+            'uppercase' => $this->uppercase,
+            'ascii' => $this->ascii,
+            'rtl' => $this->rtl,
         ];
 
-        return substr(md5(serialize($content)), 0, 8);
+        return md5(serialize($content));
     }
 
     /**
@@ -266,7 +277,7 @@ class HDAvatarResponse extends Avatar
 
         foreach ($files as $file) {
             // The directory may be shared with the application: only touch generated file names.
-            if (preg_match('/^[0-9a-f]{8}(_.+)?_\d{9,}\.[a-z0-9]+$|_[0-9a-f]{8}_\d{4}-\d{2}-\d{2}\.(png|jpe?g|webp)$/iD', basename($file)) !== 1) {
+            if (preg_match('/^[0-9a-f]{8}(_.+)?_\d{9,}\.[a-z0-9]+$|_[0-9a-f]{8}_\d{4}-\d{2}-\d{2}\.(png|jpe?g|webp)$|^avatar-[0-9a-f]{32}_[^.]+\.(png|jpe?g|webp)$/iD', basename($file)) !== 1) {
                 continue;
             }
 

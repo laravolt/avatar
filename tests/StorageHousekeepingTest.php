@@ -147,6 +147,34 @@ class StorageHousekeepingTest extends TestCase
         $this->assertFileDoesNotExist($stored);
     }
 
+    public function test_cached_files_are_reused_per_avatar_and_removed_when_they_are_old(): void
+    {
+        $url = fn (array $config): string => (new class($config + ['driver' => 'gd']) extends HDAvatar
+        {
+            protected function exportTo(string $filepath, string $format, int $quality = 95): string
+            {
+                file_put_contents(Storage::path($filepath), 'avatar');
+
+                return $filepath;
+            }
+        })->createHD('jane')->getCachedUrl('jpg');
+        $one = $url(['chars' => 1]);
+
+        $this->assertSame($one, $url(['chars' => 1]));
+        $this->assertCount(1, glob($this->root.'/avatars/*.jpg'));
+        $this->assertCount(4, array_unique([$one, $url(['chars' => 2]), $url(['chars' => 2, 'uppercase' => true]), $url(['chars' => 2, 'rtl' => true])]));
+
+        $photo = $this->file(md5('photo').'_thumb.png', 'photo', 40);
+        $new = $this->root.'/'.substr($one, strlen('/storage/'));
+        foreach (array_diff(glob($this->root.'/avatars/*.jpg'), [$new]) as $file) {
+            touch($file, time() - 40 * 86400);
+        }
+        $this->avatar()->cleanup();
+
+        $this->assertSame([$new], glob($this->root.'/avatars/*.jpg'));
+        $this->assertFileExists($photo);
+    }
+
     public function test_long_names_do_not_stop_a_batch(): void
     {
         $urls = $this->avatar()->batchStoreOptimized(['Ani', str_repeat('a', 255), str_repeat('李', 255), 'Budi']);
