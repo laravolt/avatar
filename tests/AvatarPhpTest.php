@@ -322,6 +322,20 @@ class AvatarPhpTest extends \PHPUnit\Framework\TestCase
     }
 
     #[Test]
+    public function it_uses_both_dimensions_for_the_svg_shape()
+    {
+        $avatar = (new \Laravolt\Avatar\Avatar)->create('Andi Budiman')->setBorder(10, 'yellow');
+
+        $avatar->setDimension(100, 200);
+        $this->assertStringContainsString('<rect x="5" y="5" width="90" height="190"', $avatar->setShape('square')->toSvg());
+        $this->assertStringContainsString('<circle cx="50" cy="100" r="45"', $avatar->setShape('circle')->toSvg());
+
+        $avatar->setDimension(200, 100);
+        $this->assertStringContainsString('<rect x="5" y="5" width="190" height="90"', $avatar->setShape('square')->toSvg());
+        $this->assertStringContainsString('<circle cx="100" cy="50" r="45"', $avatar->setShape('circle')->toSvg());
+    }
+
+    #[Test]
     public function it_can_generate_responsive_svg()
     {
         $expected = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">';
