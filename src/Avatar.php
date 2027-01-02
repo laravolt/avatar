@@ -209,38 +209,46 @@ class Avatar
         $radius = ($this->width - $this->borderSize) / 2;
         $center = $this->width / 2;
 
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'.$this->width.'" height="'.$this->height.'" viewBox="0 0 '.$this->width.' '.$this->height.'">';
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'.$this->escapeSvg($this->width).'" height="'.$this->escapeSvg($this->height).'" viewBox="0 0 '.$this->escapeSvg($this->width).' '.$this->escapeSvg($this->height).'">';
 
         if ($this->shape == 'square') {
             $svg .= '<rect x="'.$x
                 .'" y="'.$y
                 .'" width="'.$width.'" height="'.$height
-                .'" stroke="'.$this->getBorderColor()
-                .'" stroke-width="'.$this->borderSize
-                .'" rx="'.$this->borderRadius
-                .'" fill="'.$this->background.'" />';
+                .'" stroke="'.$this->escapeSvg($this->getBorderColor())
+                .'" stroke-width="'.$this->escapeSvg($this->borderSize)
+                .'" rx="'.$this->escapeSvg($this->borderRadius)
+                .'" fill="'.$this->escapeSvg($this->background).'" />';
         } elseif ($this->shape == 'circle') {
             $svg .= '<circle cx="'.$center
                 .'" cy="'.$center
                 .'" r="'.$radius
-                .'" stroke="'.$this->getBorderColor()
-                .'" stroke-width="'.$this->borderSize
-                .'" fill="'.$this->background.'" />';
+                .'" stroke="'.$this->escapeSvg($this->getBorderColor())
+                .'" stroke-width="'.$this->escapeSvg($this->borderSize)
+                .'" fill="'.$this->escapeSvg($this->background).'" />';
         }
 
-        $svg .= '<text font-size="'.$this->fontSize;
+        $svg .= '<text font-size="'.$this->escapeSvg($this->fontSize);
 
         if ($this->fontFamily) {
-            $svg .= '" font-family="'.$this->fontFamily;
+            $svg .= '" font-family="'.$this->escapeSvg($this->fontFamily);
         }
 
-        $svg .= '" fill="'.$this->foreground.'" x="50%" y="50%" dy=".1em" style="line-height:1" alignment-baseline="middle" text-anchor="middle" dominant-baseline="central">';
-        $svg .= $this->getInitial();
+        $svg .= '" fill="'.$this->escapeSvg($this->foreground).'" x="50%" y="50%" dy=".1em" style="line-height:1" alignment-baseline="middle" text-anchor="middle" dominant-baseline="central">';
+        $svg .= $this->escapeSvg($this->getInitial());
         $svg .= '</text>';
 
         $svg .= '</svg>';
 
         return $svg;
+    }
+
+    /**
+     * Escape a value for SVG text content or a double-quoted attribute.
+     */
+    protected function escapeSvg($value): string
+    {
+        return htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     public function toGravatar(array $param = null)
