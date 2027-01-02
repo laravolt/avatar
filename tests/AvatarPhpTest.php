@@ -612,6 +612,38 @@ class AvatarPhpTest extends \PHPUnit\Framework\TestCase
             return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAALUlEQVQImU2MsQ0AAAjCiv+/xk24qJGlhKQoCZMAAqg3HGuL7TM0+n0AWl2fDaErDmjZIJEtAAAAAElFTkSuQmCC';
         }
     }
+
+    /**
+     * @test
+     */
+    public function it_escapes_quotes_in_svg_attribute_values()
+    {
+        $svg = (new \Laravolt\Avatar\Avatar())->create('Andi Budiman')
+            ->setShape('square')
+            ->setBackground('#000" data-x="1')
+            ->setForeground('#fff')
+            ->setFontFamily('Inter" data-y="2')
+            ->setFontSize('48" data-f="3')
+            ->setBorderRadius('5" data-r="4')
+            ->toSvg();
+
+        $this->assertStringContainsString('fill="#000&quot; data-x=&quot;1"', $svg);
+        $this->assertStringContainsString('font-family="Inter&quot; data-y=&quot;2"', $svg);
+        $this->assertStringNotContainsString('data-x="1"', $svg);
+        $this->assertStringContainsString('font-size="48&quot; data-f=&quot;3"', $svg);
+        $this->assertStringContainsString('rx="5&quot; data-r=&quot;4"', $svg);
+    }
+
+    /**
+     * @test
+     */
+    public function it_escapes_the_initials_in_svg()
+    {
+        $svg = (new \Laravolt\Avatar\Avatar(['chars' => 30]))->create('<b>x</b>')->toSvg();
+
+        $this->assertStringContainsString('&lt;', $svg);
+        $this->assertStringNotContainsStringIgnoringCase('<b>', $svg);
+    }
 }
 
 class FooGenerator implements \Laravolt\Avatar\Generator\GeneratorInterface
